@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patient Intake Sheet</title>
+<style>
+  :root {
+    --ink: #1a2332;
+    --accent: #0e7c86;
+    --accent-light: #e6f4f5;
+    --line: #d7dde5;
+    --muted: #6b7684;
+    --bg: #f2f5f8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+
+  .app { display: grid; grid-template-columns: 380px 1fr; min-height: 100vh; }
+
+  /* ── FORM PANEL ── */
+  .panel {
+    background: #fff;
+    border-right: 1px solid var(--line);
+    padding: 24px;
+    overflow-y: auto;
+    max-height: 100vh;
+    position: sticky;
+    top: 0;
+  }
+  .panel h1 { font-size: 18px; color: var(--accent); margin-bottom: 4px; }
+  .panel .sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .group { margin-bottom: 14px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fafbfc;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+  }
+  textarea { resize: vertical; }
+  .divider { border: none; border-top: 1px solid var(--line); margin: 18px 0 14px; }
+  .section-label { font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .btn-print { background: var(--accent); color: #fff; }
+  .btn-print:hover { background: #0a5f66; }
+  .btn-clear { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+  .btn-clear:hover { border-color: #c0392b; color: #c0392b; }
+  .privacy { font-size: 11px; color: var(--muted); margin-top: 12px; text-align: center; }
+
+  /* ── SHEET PREVIEW ── */
+  .preview-wrap { padding: 32px; display: flex; justify-content: center; align-items: flex-start; }
+  .sheet {
+    background: #fff;
+    width: 210mm;
+    min-height: 285mm;
+    padding: 10mm 12mm;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+  .clinic-name { font-size: 16px; font-weight: 800; color: var(--accent); }
+  .clinic-sub { font-size: 10px; color: var(--muted); }
+  .sheet-meta { text-align: right; font-size: 10px; color: var(--muted); }
+  .sheet-meta strong { color: var(--ink); }
+
+  .sheet h2 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin: 8px 0 5px;
+  }
+
+  .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px 12px; }
+  .info-grid.three { grid-template-columns: repeat(3, 1fr); }
+  .field { border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+  .field .k { font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .field .v { font-size: 12px; font-weight: 600; min-height: 16px; }
+  .field .v:empty::after { content: '—'; color: #c8cfd8; font-weight: 400; }
+
+  .vitals { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .vital-box {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 4px 3px;
+    text-align: center;
+  }
+  .vital-box .k { font-size: 8px; text-transform: uppercase; color: var(--muted); }
+  .vital-box .v { font-size: 13px; font-weight: 700; color: var(--accent); min-height: 17px; }
+  .vital-box .v:empty::after { content: '—'; color: #c8cfd8; font-weight: 400; }
+  .vital-box .u { font-size: 8px; color: var(--muted); }
+
+  .textblock { font-size: 11px; min-height: 20px; white-space: pre-wrap; padding: 1px 0 3px; border-bottom: 1px solid var(--line); }
+  .textblock:empty::after { content: 'None reported'; color: #c8cfd8; }
+
+  /* Notes stretch to fill all remaining space, pushing signatures to the bottom */
+  .notes-area {
+    margin-top: 3px;
+    flex: 1;
+    min-height: 140px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 21px,
+      var(--line) 21px,
+      var(--line) 22px
+    );
+  }
+
+  .sig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 12px; }
+  .sig .line { border-bottom: 1.5px solid var(--ink); height: 22px; }
+  .sig .cap { font-size: 9px; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .sheet-footer {
+    margin-top: 10px;
+    font-size: 8px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 5px;
+  }
+  .sheet-footer .credit { text-align: right; white-space: nowrap; }
+  .sheet-footer .credit a { color: var(--accent); text-decoration: none; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .panel { max-height: none; position: static; border-right: none; border-bottom: 1px solid var(--line); }
+    .preview-wrap { padding: 12px; }
+    .sheet { width: 100%; min-height: auto; padding: 20px 16px; }
+    .info-grid { grid-template-columns: repeat(2, 1fr); }
+    .vitals { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* ── PRINT: only the sheet, forced to one page ── */
+  @page { size: A4; margin: 8mm; }
+  @media print {
+    body { background: #fff; }
+    .panel { display: none; }
+    .app { display: block; }
+    .preview-wrap { padding: 0; }
+    .sheet { width: 100%; height: 280mm; min-height: 0; box-shadow: none; padding: 0; }
+    .sheet h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .notes-area { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══════ FORM PANEL ═══════ -->
+  <div class="panel">
+    <h1>Patient Intake Sheet</h1>
+    <p class="sub">Fill the fields — the sheet updates live. Print or save as PDF when done.</p>
+
+    <p class="section-label">Clinic</p>
+    <div class="group">
+      <label for="clinicName">Clinic / Hospital Name</label>
+      <input id="clinicName" type="text" placeholder="City Medical Center" value="">
+    </div>
+    <div class="group">
+      <label for="doctorName">Physician</label>
+      <input id="doctorName" type="text" placeholder="Dr. …">
+    </div>
+
+    <hr class="divider">
+    <p class="section-label">Patient Information</p>
+    <div class="group">
+      <label for="pName">Full Name</label>
+      <input id="pName" type="text" placeholder="Patient full name">
+    </div>
+    <div class="row2 group">
+      <div>
+        <label for="pDob">Date of Birth</label>
+        <input id="pDob" type="date">
+      </div>
+      <div>
+        <label for="pAge">Age (auto)</label>
+        <input id="pAge" type="text" readonly placeholder="—">
+      </div>
+    </div>
+    <div class="row2 group">
+      <div>
+        <label for="pSex">Sex</label>
+        <select id="pSex">
+          <option value=""></option>
+          <option>Male</option>
+          <option>Female</option>
+        </select>
+      </div>
+      <div>
+        <label for="pId">Patient ID / File No.</label>
+        <input id="pId" type="text" placeholder="Optional">
+      </div>
+    </div>
+    <div class="group">
+      <label for="pPhone">Phone</label>
+      <input id="pPhone" type="text" placeholder="Optional">
+    </div>
+
+    <hr class="divider">
+    <p class="section-label">Vitals & Measurements</p>
+    <div class="row2 group">
+      <div>
+        <label for="pHeight">Height (cm)</label>
+        <input id="pHeight" type="number" min="0" placeholder="170">
+      </div>
+      <div>
+        <label for="pWeight">Weight (kg)</label>
+        <input id="pWeight" type="number" min="0" step="0.1" placeholder="70">
+      </div>
+    </div>
+    <div class="row2 group">
+      <div>
+        <label for="pBp">Blood Pressure</label>
+        <input id="pBp" type="text" placeholder="120/80">
+      </div>
+      <div>
+        <label for="pHr">Heart Rate (bpm)</label>
+        <input id="pHr" type="number" min="0" placeholder="72">
+      </div>
+    </div>
+    <div class="row2 group">
+      <div>
+        <label for="pTemp">Temperature (°C)</label>
+        <input id="pTemp" type="number" step="0.1" placeholder="36.8">
+      </div>
+      <div>
+        <label for="pSpo2">SpO₂ (%)</label>
+        <input id="pSpo2" type="number" min="0" max="100" placeholder="98">
+      </div>
+    </div>
+
+    <hr class="divider">
+    <p class="section-label">Clinical</p>
+    <div class="group">
+      <label for="pComplaint">Chief Complaint</label>
+      <textarea id="pComplaint" rows="2" placeholder="Reason for visit…"></textarea>
+    </div>
+    <div class="group">
+      <label for="pAllergies">Allergies</label>
+      <textarea id="pAllergies" rows="2" placeholder="Known allergies…"></textarea>
+    </div>
+    <div class="group">
+      <label for="pMeds">Current Medications</label>
+      <textarea id="pMeds" rows="2" placeholder="Current medications…"></textarea>
+    </div>
+    <div class="group">
+      <label for="pHistory">Medical History</label>
+      <textarea id="pHistory" rows="2" placeholder="Relevant history…"></textarea>
+    </div>
+
+    <button class="btn btn-print" onclick="window.print()">🖨 Print / Save as PDF</button>
+    <button class="btn btn-clear" onclick="clearForm()">Clear All Fields</button>
+    <p class="privacy">🔒 All data stays in this browser window — nothing is uploaded or stored.</p>
+  </div>
+
+  <!-- ═══════ SHEET PREVIEW ═══════ -->
+  <div class="preview-wrap">
+    <div class="sheet" id="sheet">
+      <div class="sheet-header">
+        <div>
+          <div class="clinic-name" id="outClinic">Medical Clinic</div>
+          <div class="clinic-sub">Patient Intake &amp; Assessment Sheet</div>
+        </div>
+        <div class="sheet-meta">
+          Date: <strong id="outDate"></strong><br>
+          Time: <strong id="outTime"></strong><br>
+          File No: <strong id="outId">—</strong>
+        </div>
+      </div>
+
+      <h2>Patient Information</h2>
+      <div class="info-grid">
+        <div class="field" style="grid-column: span 2;"><div class="k">Full Name</div><div class="v" id="outName"></div></div>
+        <div class="field"><div class="k">Date of Birth</div><div class="v" id="outDob"></div></div>
+        <div class="field"><div class="k">Age</div><div class="v" id="outAge"></div></div>
+        <div class="field"><div class="k">Sex</div><div class="v" id="outSex"></div></div>
+        <div class="field"><div class="k">Phone</div><div class="v" id="outPhone"></div></div>
+        <div class="field" style="grid-column: span 2;"><div class="k">Attending Physician</div><div class="v" id="outDoctor"></div></div>
+      </div>
+
+      <h2>Vitals &amp; Measurements</h2>
+      <div class="vitals">
+        <div class="vital-box"><div class="k">Height</div><div class="v" id="outHeight"></div><div class="u">cm</div></div>
+        <div class="vital-box"><div class="k">Weight</div><div class="v" id="outWeight"></div><div class="u">kg</div></div>
+        <div class="vital-box"><div class="k">BMI</div><div class="v" id="outBmi"></div><div class="u" id="outBmiCat">auto</div></div>
+        <div class="vital-box"><div class="k">Blood Pressure</div><div class="v" id="outBp"></div><div class="u">mmHg</div></div>
+        <div class="vital-box"><div class="k">Heart Rate</div><div class="v" id="outHr"></div><div class="u">bpm</div></div>
+        <div class="vital-box"><div class="k">Temp / SpO₂</div><div class="v" id="outTempSpo2"></div><div class="u">°C / %</div></div>
+      </div>
+
+      <h2>Chief Complaint</h2>
+      <div class="textblock" id="outComplaint"></div>
+
+      <h2>Allergies</h2>
+      <div class="textblock" id="outAllergies"></div>
+
+      <h2>Current Medications</h2>
+      <div class="textblock" id="outMeds"></div>
+
+      <h2>Medical History</h2>
+      <div class="textblock" id="outHistory"></div>
+
+      <h2>Physician Notes</h2>
+      <div class="notes-area"></div>
+
+      <div class="sig-row">
+        <div class="sig"><div class="line"></div><div class="cap">Physician Signature</div></div>
+        <div class="sig"><div class="line"></div><div class="cap">Date</div></div>
+      </div>
+
+      <div class="sheet-footer">
+        <span>Generated on <span id="outFooterStamp"></span> · Confidential medical information.</span>
+        <span class="credit">Designed by <strong>Ali Azhar Dewali</strong> · github.com/aliazhardewali-pixel · ali.azhar.dewali@gmail.com</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Automatic date & time ──
+function stampDateTime() {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  const timeStr = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('outDate').textContent = dateStr;
+  document.getElementById('outTime').textContent = timeStr;
+  document.getElementById('outFooterStamp').textContent = dateStr + ' at ' + timeStr;
+}
+stampDateTime();
+setInterval(stampDateTime, 30000); // keep time fresh
+
+// ── Live binding: form field → sheet field ──
+const bindings = [
+  ['clinicName', 'outClinic', 'Medical Clinic'],
+  ['doctorName', 'outDoctor', ''],
+  ['pName', 'outName', ''],
+  ['pSex', 'outSex', ''],
+  ['pPhone', 'outPhone', ''],
+  ['pId', 'outId', '—'],
+  ['pBp', 'outBp', ''],
+  ['pHr', 'outHr', ''],
+  ['pComplaint', 'outComplaint', ''],
+  ['pAllergies', 'outAllergies', ''],
+  ['pMeds', 'outMeds', ''],
+  ['pHistory', 'outHistory', ''],
+];
+bindings.forEach(([inId, outId, fallback]) => {
+  const inEl = document.getElementById(inId);
+  const outEl = document.getElementById(outId);
+  inEl.addEventListener('input', () => {
+    outEl.textContent = inEl.value.trim() || fallback;
+  });
+});
+
+// ── Age auto-calculated from date of birth ──
+document.getElementById('pDob').addEventListener('input', () => {
+  const dobVal = document.getElementById('pDob').value;
+  const ageField = document.getElementById('pAge');
+  if (!dobVal) { ageField.value = ''; setOut('outDob', ''); setOut('outAge', ''); return; }
+  const dob = new Date(dobVal);
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const m = now.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+  ageField.value = age >= 0 ? age + ' years' : '';
+  setOut('outDob', dob.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }));
+  setOut('outAge', age >= 0 ? age + ' yrs' : '');
+});
+
+// ── BMI auto-calculated from height & weight ──
+function updateBMI() {
+  const h = parseFloat(document.getElementById('pHeight').value);
+  const w = parseFloat(document.getElementById('pWeight').value);
+  setOut('outHeight', h || '');
+  setOut('outWeight', w || '');
+  const bmiEl = document.getElementById('outBmi');
+  const catEl = document.getElementById('outBmiCat');
+  if (h > 0 && w > 0) {
+    const bmi = w / Math.pow(h / 100, 2);
+    bmiEl.textContent = bmi.toFixed(1);
+    catEl.textContent =
+      bmi < 18.5 ? 'Underweight' :
+      bmi < 25   ? 'Normal' :
+      bmi < 30   ? 'Overweight' : 'Obese';
+  } else {
+    bmiEl.textContent = '';
+    catEl.textContent = 'auto';
+  }
+}
+document.getElementById('pHeight').addEventListener('input', updateBMI);
+document.getElementById('pWeight').addEventListener('input', updateBMI);
+
+// ── Temp + SpO2 combined box ──
+function updateTempSpo2() {
+  const t = document.getElementById('pTemp').value;
+  const s = document.getElementById('pSpo2').value;
+  setOut('outTempSpo2', (t || s) ? `${t || '—'} / ${s || '—'}` : '');
+}
+document.getElementById('pTemp').addEventListener('input', updateTempSpo2);
+document.getElementById('pSpo2').addEventListener('input', updateTempSpo2);
+
+function setOut(id, val) { document.getElementById(id).textContent = val; }
+
+// ── Clear all ──
+function clearForm() {
+  if (!confirm('Clear all fields?')) return;
+  document.querySelectorAll('.panel input, .panel select, .panel textarea').forEach(el => el.value = '');
+  bindings.forEach(([_, outId, fallback]) => setOut(outId, fallback));
+  ['outDob','outAge','outHeight','outWeight','outBmi','outTempSpo2'].forEach(id => setOut(id, ''));
+  document.getElementById('outBmiCat').textContent = 'auto';
+}
+</script>
+</body>
+</html>
